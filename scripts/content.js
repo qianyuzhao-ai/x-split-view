@@ -770,17 +770,9 @@
       nestedRoleLink && article.contains(nestedRoleLink)
     );
 
-    // Allow "Show more" on long posts (outer or quoted) to open directly in the detail pane
-    const showMore = target.closest('[data-testid="tweet-text-show-more-link"]');
-    if (showMore) {
-      const mainInfo = extractMainTweetStatus(article);
-      if (isInsideQuoteCard) {
-        return (
-          resolveQuotedTweetStatus(nestedRoleLink, mainInfo?.statusId) ||
-          mainInfo
-        );
-      }
-      return mainInfo;
+    // Let X's native "Show more" expand long posts inline in the timeline without switching the right pane
+    if (target.closest('[data-testid="tweet-text-show-more-link"]')) {
+      return null;
     }
 
     // Never hijack videos, polls, external cards, or interactive buttons/controls
