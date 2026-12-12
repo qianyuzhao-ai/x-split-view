@@ -1,0 +1,269 @@
+/* X Split View — Top-level layout & split detail pane */
+
+:root {
+  --xsv-timeline-width: 600px;
+  --xsv-detail-max-width: 760px;
+  --xsv-bg: #ffffff;
+  --xsv-header-bg: rgba(255, 255, 255, 0.88);
+  --xsv-border: #eff3f4;
+  --xsv-text: #0f1419;
+  --xsv-muted: #536471;
+  --xsv-hover: rgba(15, 20, 25, 0.08);
+  --xsv-active-bg: rgba(29, 155, 240, 0.06);
+  --xsv-accent: #1d9bf0;
+}
+
+@media (min-width: 1024px) {
+  /* Move left navigation to the left edge */
+  html.xsv-top.xsv-enabled.xsv-split-eligible header[role="banner"] {
+    flex-grow: 0 !important;
+    flex-shrink: 0 !important;
+    align-items: flex-start !important;
+    padding-left: 12px !important;
+  }
+
+  /* Hide X's default right sidebar (Search, Trends, Who to follow) */
+  html.xsv-top.xsv-enabled.xsv-split-eligible [data-testid="sidebarColumn"] {
+    display: none !important;
+  }
+
+  /* Lock main timeline column directly beside left nav */
+  html.xsv-top.xsv-enabled.xsv-split-eligible main[role="main"] {
+    flex-grow: 0 !important;
+    flex-shrink: 0 !important;
+    align-items: flex-start !important;
+    width: var(--xsv-timeline-width, 600px) !important;
+    min-width: 0 !important;
+  }
+
+  html.xsv-top.xsv-enabled.xsv-split-eligible main[role="main"] > div {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  html.xsv-top.xsv-enabled.xsv-split-eligible [data-testid="primaryColumn"] {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Ensure X's native modals, hovercards, dropdowns, and media lightbox stay above the detail pane */
+  html.xsv-top.xsv-enabled #layers {
+    z-index: 100 !important;
+  }
+}
+
+/* Highlight currently opened tweet in the left timeline */
+html.xsv-top.xsv-enabled article[data-testid="tweet"].xsv-active-tweet {
+  background-color: var(--xsv-active-bg) !important;
+  box-shadow: inset 3px 0 0 0 var(--xsv-accent) !important;
+  transition: background-color 140ms ease;
+}
+
+/* Right split detail pane */
+#xsv-detail-pane {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 887px;
+  z-index: 20;
+  display: none;
+  flex-direction: column;
+  background-color: var(--xsv-bg);
+  border-left: 1px solid var(--xsv-border);
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+html.xsv-top.xsv-enabled.xsv-split-eligible.xsv-pane-open #xsv-detail-pane {
+  display: flex;
+}
+
+@media (max-width: 1023px) {
+  #xsv-detail-pane {
+    display: none !important;
+  }
+}
+
+/* Resize handle along left edge of detail pane */
+#xsv-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 5;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+
+#xsv-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+
+#xsv-resize-handle:hover::after,
+#xsv-detail-pane.xsv-resizing #xsv-resize-handle::after {
+  background: var(--xsv-accent);
+}
+
+/* Toolbar at top of detail pane */
+#xsv-header {
+  height: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  background-color: var(--xsv-header-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--xsv-border);
+  color: var(--xsv-text);
+  position: relative;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+#xsv-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+#xsv-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+#xsv-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--xsv-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#xsv-subtitle {
+  font-size: 12px;
+  color: var(--xsv-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xsv-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--xsv-text);
+  cursor: pointer;
+  padding: 0;
+  text-decoration: none;
+  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+.xsv-icon-btn:hover:not(:disabled) {
+  background-color: var(--xsv-hover);
+}
+
+.xsv-icon-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.xsv-icon-btn svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+  display: block;
+}
+
+.xsv-icon-btn.xsv-copied {
+  color: #00ba7c;
+}
+
+/* Loading progress indicator */
+#xsv-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+#xsv-detail-pane.xsv-loading #xsv-progress {
+  opacity: 1;
+}
+
+#xsv-progress::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 40%;
+  height: 100%;
+  background: var(--xsv-accent);
+  animation: xsv-indeterminate 1s ease-in-out infinite;
+}
+
+@keyframes xsv-indeterminate {
+  0% {
+    left: -40%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+/* Iframe container */
+#xsv-frame-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background-color: var(--xsv-bg);
+}
+
+#xsv-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background-color: var(--xsv-bg);
+}
+
+/* Transparent drag shield over iframe during resize so pointer events stay smooth */
+#xsv-drag-shield {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  cursor: col-resize;
+}
+
+#xsv-detail-pane.xsv-resizing #xsv-drag-shield {
+  display: block;
+}

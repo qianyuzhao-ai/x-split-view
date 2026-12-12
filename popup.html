@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>X Split View</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --card: #f7f9f9;
+        --border: #eff3f4;
+        --text: #0f1419;
+        --muted: #536471;
+        --accent: #1d9bf0;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1419;
+          --card: #16181c;
+          --border: #2f3336;
+          --text: #e7e9ea;
+          --muted: #71767b;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        width: 300px;
+        padding: 14px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 13px;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .brand img {
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+      }
+
+      .brand h1 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .label {
+        font-weight: 500;
+      }
+
+      .value {
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .slider-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 38px;
+        height: 22px;
+        flex-shrink: 0;
+      }
+
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .slider {
+        position: absolute;
+        inset: 0;
+        background: #8b98a5;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background-color 140ms ease;
+      }
+
+      .slider::before {
+        content: "";
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        left: 3px;
+        top: 3px;
+        border-radius: 50%;
+        background: #ffffff;
+        transition: transform 140ms ease;
+      }
+
+      .switch input:checked + .slider {
+        background: var(--accent);
+      }
+
+      .switch input:checked + .slider::before {
+        transform: translateX(16px);
+      }
+
+      .segmented {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        padding: 3px;
+        border-radius: 8px;
+      }
+
+      .segmented button {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 5px 0;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease;
+      }
+
+      .segmented button.active {
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      .footer {
+        margin-top: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .reset-btn {
+        border: none;
+        background: transparent;
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 2px 4px;
+      }
+
+      .reset-btn:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="" />
+        <h1>X Split View</h1>
+      </div>
+      <label class="switch" title="开启或关闭双栏布局">
+        <input type="checkbox" id="enabled" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="section">
+      <div class="slider-wrap">
+        <div class="row">
+          <span class="label">左侧时间线宽度</span>
+          <span class="value" id="timelineWidthValue">600px</span>
+        </div>
+        <input type="range" id="timelineWidth" min="480" max="780" step="10" />
+      </div>
+
+      <div class="slider-wrap">
+        <span class="label">右侧详情最大宽度</span>
+        <div class="segmented" id="detailMaxWidthGroup">
+          <button type="button" data-value="680">680px</button>
+          <button type="button" data-value="760">760px</button>
+          <button type="button" data-value="0">撑满</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="label">打开详情时暂停左侧视频</span>
+        <label class="switch">
+          <input type="checkbox" id="pauseTimelineVideo" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Esc 关闭详情 · 拖拽边框调宽</span>
+      <button type="button" class="reset-btn" id="resetBtn">恢复默认</button>
+    </div>
+
+    <script src="scripts/popup.js"></script>
+  </body>
+</html>

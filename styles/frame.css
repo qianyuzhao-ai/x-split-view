@@ -1,0 +1,33 @@
+/* X Split View — Slim styles applied ONLY inside the detail iframe */
+
+html.xsv-frame header[role="banner"],
+html.xsv-frame [data-testid="sidebarColumn"],
+html.xsv-frame [data-testid="DMDrawer"],
+html.xsv-frame [data-testid="GrokDrawer"] {
+  display: none !important;
+}
+
+html.xsv-frame body {
+  overflow-x: hidden !important;
+}
+
+html.xsv-frame main[role="main"] {
+  flex-grow: 1 !important;
+  align-items: flex-start !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html.xsv-frame main[role="main"] > div {
+  width: 100% !important;
+  max-width: var(--xsv-detail-max-width, 760px) !important;
+}
+
+html.xsv-frame [data-testid="primaryColumn"] {
+  width: 100% !important;
+  max-width: var(--xsv-detail-max-width, 760px) !important;
+  min-height: 100vh !important;
+  border-left: none !important;
+}
