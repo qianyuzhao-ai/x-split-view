@@ -254,6 +254,33 @@
   // =========================================================================
   document.documentElement.classList.add("xsv-top");
 
+  // Unregister X's Service Worker so cached X-Frame-Options/CSP responses don't bypass DNR rules
+  async function ensureServiceWorkerCleared() {
+    let hadActiveSw = false;
+    try {
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        if (regs.length > 0) {
+          hadActiveSw = true;
+          await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
+        }
+      }
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        if (keys.length > 0) {
+          await Promise.all(keys.map((k) => caches.delete(k).catch(() => false)));
+        }
+      }
+    } catch (_) {}
+
+    if (hadActiveSw && chrome?.runtime?.sendMessage) {
+      chrome.runtime.sendMessage({ type: "xsv:clear-sw" }, () => {
+        void chrome.runtime.lastError;
+      });
+    }
+  }
+  ensureServiceWorkerCleared();
+
   let settings = { ...DEFAULT_SETTINGS };
   let paneEl = null;
   let iframeEl = null;
