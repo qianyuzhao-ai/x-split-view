@@ -18,6 +18,7 @@
     /^\/(messages|i\/chat|settings|i\/grok|compose|i\/flow|login|logout)(\/|$)/i;
 
   const STATUS_PATH_RE = /^\/([^/]+)\/status\/(\d+)(?:\/)?$/;
+  const ANY_STATUS_PATH_RE = /^\/([^/]+)\/status\/(\d+)(?:\/|$)/;
 
   const isDetailFrame =
     window.self !== window.top && window.name === FRAME_NAME;
@@ -670,12 +671,13 @@
     highlightRaf = requestAnimationFrame(syncActiveTweetHighlight);
   }
 
-  function normalizeStatusUrl(href) {
+  function normalizeStatusUrl(href, { allowSubpath = false } = {}) {
     if (!href) return null;
     try {
       const parsed = new URL(href, window.location.origin);
       if (parsed.origin !== window.location.origin) return null;
-      const m = parsed.pathname.match(STATUS_PATH_RE);
+      const re = allowSubpath ? ANY_STATUS_PATH_RE : STATUS_PATH_RE;
+      const m = parsed.pathname.match(re);
       if (!m) return null;
       return {
         url: `${window.location.origin}/${m[1]}/status/${m[2]}`,
@@ -685,6 +687,40 @@
     } catch (_) {
       return null;
     }
+  }
+
+  function resolveQuotedTweetStatus(nestedRoleLink, outerStatusId) {
+    // 1. Check any status links directly belonging to this quote card (including /photo/1, /video/1)
+    const links = nestedRoleLink.querySelectorAll('a[href*="/status/"]');
+    for (const link of links) {
+      if (link.closest('div[role="link"]') !== nestedRoleLink) continue;
+      const info = normalizeStatusUrl(link.getAttribute("href"), {
+        allowSubpath: true,
+      });
+      if (info && info.statusId !== outerStatusId) {
+        return info;
+      }
+    }
+
+    // 2. Ask MAIN-world React Fiber bridge synchronously (works for pure-text quotes with zero <a> tags)
+    try {
+      nestedRoleLink.dataset.xsvOuterId = outerStatusId || "";
+      delete nestedRoleLink.dataset.xsvQuoteUrl;
+      nestedRoleLink.dispatchEvent(
+        new CustomEvent("xsv:resolve-quote", { bubbles: true })
+      );
+      const resolvedUrl = nestedRoleLink.dataset.xsvQuoteUrl;
+      delete nestedRoleLink.dataset.xsvOuterId;
+      delete nestedRoleLink.dataset.xsvQuoteUrl;
+      if (resolvedUrl) {
+        const info = normalizeStatusUrl(resolvedUrl, { allowSubpath: true });
+        if (info && info.statusId !== outerStatusId) {
+          return info;
+        }
+      }
+    } catch (_) {}
+
+    return null;
   }
 
   // Find the canonical status URL of the outer tweet (skipping nested quoted tweets / cards)
@@ -729,44 +765,69 @@
     const article = target.closest('article[data-testid="tweet"]');
     if (!article) return null;
 
-    // Allow "Show more" on long posts to open directly in the detail pane
+    const nestedRoleLink = target.closest('div[role="link"]');
+    const isInsideQuoteCard = Boolean(
+      nestedRoleLink && article.contains(nestedRoleLink)
+    );
+
+    // Allow "Show more" on long posts (outer or quoted) to open directly in the detail pane
     const showMore = target.closest('[data-testid="tweet-text-show-more-link"]');
     if (showMore) {
-      return extractMainTweetStatus(article);
+      const mainInfo = extractMainTweetStatus(article);
+      if (isInsideQuoteCard) {
+        return (
+          resolveQuotedTweetStatus(nestedRoleLink, mainInfo?.statusId) ||
+          mainInfo
+        );
+      }
+      return mainInfo;
     }
 
-    // Never hijack media, polls, cards, or interactive buttons/controls
+    // Never hijack videos, polls, external cards, or interactive buttons/controls
     if (
       target.closest(
         'button, [role="button"], input, textarea, select, video, audio, ' +
-          '[data-testid="tweetPhoto"], [data-testid="videoPlayer"], ' +
-          '[data-testid="videoComponent"], [data-testid="card.wrapper"], ' +
-          '[data-testid="cardPoll"], [data-testid="birdwatch-pivot"], ' +
-          '[data-testid="Tweet-User-Avatar"], [data-testid="caret"]'
+          '[data-testid="videoPlayer"], [data-testid="videoComponent"], ' +
+          '[data-testid="card.wrapper"], [data-testid="cardPoll"], ' +
+          '[data-testid="birdwatch-pivot"], [data-testid="caret"]'
       )
     ) {
+      return null;
+    }
+
+    // Keep native photo lightbox when the photo has a /photo/ link;
+    // inside quote cards where photos have no /photo/ link, X navigates to the quote tweet, so open it in the right pane
+    const tweetPhoto = target.closest('[data-testid="tweetPhoto"]');
+    if (tweetPhoto) {
+      const photoLink = tweetPhoto.closest('a[href*="/photo/"]');
+      if (photoLink || !isInsideQuoteCard) {
+        return null;
+      }
+      const mainInfo = extractMainTweetStatus(article);
+      return resolveQuotedTweetStatus(nestedRoleLink, mainInfo?.statusId);
+    }
+
+    // Skip clickable user avatars (which navigate to profile), but not static avatars inside quote cards
+    const avatar = target.closest('[data-testid="Tweet-User-Avatar"]');
+    if (avatar && (avatar.closest("a[href]") || avatar.querySelector("a[href]"))) {
       return null;
     }
 
     // Check explicit <a> links
     const anchor = target.closest("a[href]");
     if (anchor) {
-      // Only intercept direct status links (like timestamp links); keep profiles, hashtags, external links, analytics native
+      // Intercept direct status links (timestamp links or inline status links); keep profiles, hashtags, external links, analytics native
       const parsed = normalizeStatusUrl(anchor.getAttribute("href"));
-      if (parsed && anchor.querySelector("time")) {
+      if (parsed) {
         return parsed;
       }
       return null;
     }
 
     // Check if user clicked inside a nested quoted tweet card (div[role="link"])
-    const nestedRoleLink = target.closest('div[role="link"]');
-    if (nestedRoleLink && article.contains(nestedRoleLink)) {
-      const quoteTimeLink = nestedRoleLink.querySelector('a[href*="/status/"]');
-      const quoteInfo = normalizeStatusUrl(quoteTimeLink?.getAttribute("href"));
-      // If the quoted tweet exposes a status link, open it in the right pane;
-      // otherwise let X handle the quote click natively so we don't open the outer tweet by mistake
-      return quoteInfo || null;
+    if (isInsideQuoteCard) {
+      const mainInfo = extractMainTweetStatus(article);
+      return resolveQuotedTweetStatus(nestedRoleLink, mainInfo?.statusId);
     }
 
     return extractMainTweetStatus(article);
